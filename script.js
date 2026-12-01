@@ -308,6 +308,18 @@
   // Keep selected work concise while preserving existing interactive controls.
   const selected = new Set(['efes-optimization','nike-lululemon','subscription-strategy','efes-forecast','market-desk','restaurant-modernization','celebrate-services-week','gm-community']);
   for (let i = projects.length - 1; i >= 0; i--) if (!selected.has(projects[i].id)) projects.splice(i, 1);
+  const spotlight = new Set(['efes-optimization','nike-lululemon','subscription-strategy','efes-forecast']);
+  projects.forEach(p => { p.featured = spotlight.has(p.id); });
+  const restaurant = projects.find(p => p.id === 'restaurant-modernization');
+  if (restaurant) {
+    restaurant.summary = 'Improved restaurant CRM accuracy and partner segmentation.';
+    restaurant.context = 'Visit Detroit internship.';
+    restaurant.impact = 'Improved record accuracy and outreach readiness.';
+  }
+  const event = projects.find(p => p.id === 'celebrate-services-week');
+  if (event) event.summary = 'Led planning for a Visit Detroit partner event.';
+  const gm = projects.find(p => p.id === 'gm-community');
+  if (gm) gm.summary = 'Supported food access and neighborhood improvement projects.';
   projects.forEach((p,i) => { p.number = String(i+1).padStart(2,'0'); p.actions = p.actions.slice(0,2); p.skills = p.skills.slice(0,4); });
   experiences.forEach(e => { e.bullets = e.bullets.slice(0,2); });
   const mapLocations = {
@@ -560,10 +572,10 @@
     );
   }
 
-  let activeProjectFilter = 'All';
+  let activeProjectFilter = 'Selected';
 
   function renderProjectFilters() {
-    const categories = ['All', ...new Set(projects.map(project => project.category))];
+    const categories = ['Selected', 'All projects'];
     const filters = $('#projectFilters');
     filters.innerHTML = categories.map(category => `
       <button class="filter-btn ${category === activeProjectFilter ? 'active' : ''}" data-filter="${escapeHtml(category)}" aria-pressed="${category === activeProjectFilter}">${escapeHtml(category)}</button>
@@ -581,22 +593,20 @@
   function renderProjects() {
     const query = $('#projectSearch').value.trim().toLowerCase();
     const filtered = projects.filter(project => {
-      const categoryMatch = activeProjectFilter === 'All' || project.category === activeProjectFilter;
+      const categoryMatch = query || activeProjectFilter === 'All projects' || project.featured;
       const searchable = [project.title, project.category, project.summary, project.context, ...project.tags, ...project.skills].join(' ').toLowerCase();
       return categoryMatch && (!query || searchable.includes(query));
     });
 
     $('#projectGrid').innerHTML = filtered.map((project, index) => `
-      <article class="project-card ${project.featured ? 'featured' : ''}" style="animation-delay:${index * 35}ms">
+      <article class="project-card" style="animation-delay:${index * 35}ms">
         <div class="project-top">
-          <span class="project-number">PROJECT ${escapeHtml(project.number)}</span>
           <span class="project-category">${escapeHtml(project.category)}</span>
         </div>
         <h3>${escapeHtml(project.title)}</h3>
         <p>${escapeHtml(project.summary)}</p>
-        <div class="project-tags">${project.tags.slice(0, 4).map(tag => `<span>${escapeHtml(tag)}</span>`).join('')}</div>
         <button class="project-open" data-project-id="${escapeHtml(project.id)}" aria-label="View details for ${escapeHtml(project.title)}">
-          <span>View project details</span><span aria-hidden="true">+</span>
+          <span>View project</span><span aria-hidden="true">+</span>
         </button>
       </article>
     `).join('');
@@ -611,10 +621,9 @@
 
     $('#projectModalContent').innerHTML = `
       <div class="modal-hero">
-        <p class="section-kicker">${escapeHtml(project.category)} · Project ${escapeHtml(project.number)}</p>
+        <p class="section-kicker">${escapeHtml(project.category)}</p>
         <h2 id="projectModalTitle">${escapeHtml(project.title)}</h2>
         <p>${escapeHtml(project.summary)}</p>
-        <div class="modal-tags">${project.tags.map(tag => `<span>${escapeHtml(tag)}</span>`).join('')}</div>
       </div>
       <div class="modal-body">
         <section class="modal-section">
@@ -626,7 +635,7 @@
           <ul>${project.actions.map(action => `<li>${escapeHtml(action)}</li>`).join('')}</ul>
         </section>
         <section class="modal-section">
-          <h3>Value created</h3>
+          <h3>Outcome / status</h3>
           <p>${escapeHtml(project.impact)}</p>
         </section>
         <section class="modal-section">
